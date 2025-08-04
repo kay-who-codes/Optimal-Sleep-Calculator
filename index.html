@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💤 Optimal Sleep Calculator</title>
+    <style>
+        :root {
+            --bg-dark: #131313;
+            --text-light: #E0E0E0;
+            --text-white: #FFFFFF;
+            --primary-accent: #33e7ff;
+            --secondary-accent: #8886fe;
+            --card-bg: #1e1e1e;
+            --border-color: #333;
+            --shadow: 0 8px 32px rgba(51, 231, 255, 0.1);
+            --shadow-hover: 0 12px 40px rgba(51, 231, 255, 0.2);
+            --gradient: linear-gradient(135deg, var(--primary-accent), var(--secondary-accent));
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: clamp(1rem, 3vw, 1.2rem);
+            color: var(--text-light);
+            opacity: 0.8;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            flex: 1;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.8s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+            border-color: var(--primary-accent);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            color: var(--text-white);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px 20px;
+            background: var(--bg-dark);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-white);
+            font-size: 16px;
+            transition: all 0.3s ease;
+            min-height: 48px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-accent);
+            box-shadow: 0 0 0 3px rgba(51, 231, 255, 0.1);
+            transform: scale(1.02);
+        }
+
+        input:hover {
+            border-color: var(--secondary-accent);
+        }
+
+        .result-item {
+            background: rgba(51, 231, 255, 0.05);
+            border: 1px solid rgba(51, 231, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .result-item:hover {
+            background: rgba(51, 231, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .result-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 1.4rem;
+            color: var(--text-white);
+            font-weight: 600;
+        }
+
+        .highlight {
+            color: var(--primary-accent);
+        }
+
+        .warning {
+            color: #ff6b6b;
+        }
+
+        .success {
+            color: #51cf66;
+        }
+
+        .current-time {
+            text-align: center;
+            font-size: 1.2rem;
+            color: var(--primary-accent);
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(51, 231, 255, 0.05);
+            border-radius: 12px;
+            animation: pulse 2s infinite;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: rgba(136, 134, 254, 0.1);
+            border: 1px solid rgba(136, 134, 254, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            background: rgba(136, 134, 254, 0.2);
+            transform: scale(1.05);
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--secondary-accent);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-top: 5px;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        /* Mobile Responsiveness */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+                gap: 20px;
+            }
+
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 10px;
+            }
+
+            .result-value {
+                font-size: 1.2rem;
+            }
+
+            input {
+                padding: 12px 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+            }
+
+            .card {
+                padding: 15px;
+                border-radius: 15px;
+            }
+
+            .card-title {
+                font-size: 1.3rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Touch targets for mobile */
+        @media (hover: none) and (pointer: coarse) {
+            input {
+                min-height: 48px;
+                font-size: 16px;
+            }
+            
+            .result-item {
+                min-height: 48px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Optimal Sleep Calculator</h1>
+            <p class="subtitle">Optimise your rest for better health and productivity</p>
+        </header>
+
+        <div class="current-time" id="currentTime"></div>
+
+        <main class="main-content">
+            <section class="card">
+                <h2 class="card-title">
+                    <span class="icon">⏰</span>
+                    Sleep Settings
+                </h2>
+                
+                <div class="input-group">
+                    <label for="sleepDuration">Desired Sleep Duration (hours)</label>
+                    <input type="number" id="sleepDuration" min="1" max="24" step="0.5" value="8">
+                </div>
+                
+                <div class="input-group">
+                    <label for="wakeUpTime">Desired Wake Up Time</label>
+                    <input type="time" id="wakeUpTime" value="07:00">
+                </div>
+            </section>
+
+            <section class="card">
+                <h2 class="card-title">
+                    <span class="icon">📊</span>
+                    Sleep Schedule Results
+                </h2>
+                
+                <div id="results">
+                    <div class="result-item">
+                        <div class="result-label">If You Sleep Now, Wake Up At</div>
+                        <div class="result-value highlight" id="wakeUpIfSleepNow">--:--</div>
+                    </div>
+                    
+                    <div class="result-item">
+                        <div class="result-label">Bedtime for Desired Wake Time</div>
+                        <div class="result-value highlight" id="bedtimeForWakeUp">--:--</div>
+                    </div>
+                    
+                    <div class="result-item">
+                        <div class="result-label">Time Until Optimal Bedtime</div>
+                        <div class="result-value" id="timeUntilBedtime">--:--</div>
+                    </div>
+                    
+                    <div class="result-item">
+                        <div class="result-label">Sleep Schedule Status</div>
+                        <div class="result-value" id="sleepDeficit">--:--</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2 class="card-title">
+                    <span class="icon">📈</span>
+                    Sleep Statistics
+                </h2>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="stat-value" id="totalSleepTime">0h</span>
+                        <div class="stat-label">Total Sleep Time</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <span class="stat-value" id="sleepEfficiency">0%</span>
+                        <div class="stat-label">Sleep Efficiency</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <span class="stat-value" id="scheduleAlignment">0h</span>
+                        <div class="stat-label">Schedule Difference</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <span class="stat-value" id="sleepQuality">Good</span>
+                        <div class="stat-label">Predicted Quality</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        class SleepCalculator {
+            constructor() {
+                this.sleepDurationInput = document.getElementById('sleepDuration');
+                this.wakeUpTimeInput = document.getElementById('wakeUpTime');
+                this.currentTimeDisplay = document.getElementById('currentTime');
+                
+                this.resultElements = {
+                    wakeUpIfSleepNow: document.getElementById('wakeUpIfSleepNow'),
+                    bedtimeForWakeUp: document.getElementById('bedtimeForWakeUp'),
+                    timeUntilBedtime: document.getElementById('timeUntilBedtime'),
+                    sleepDeficit: document.getElementById('sleepDeficit'),
+                    totalSleepTime: document.getElementById('totalSleepTime'),
+                    sleepEfficiency: document.getElementById('sleepEfficiency'),
+                    scheduleAlignment: document.getElementById('scheduleAlignment'),
+                    sleepQuality: document.getElementById('sleepQuality')
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.updateCurrentTime();
+                this.calculate();
+                
+                // Update current time every second
+                setInterval(() => this.updateCurrentTime(), 1000);
+                
+                // Add event listeners for real-time updates
+                this.sleepDurationInput.addEventListener('input', () => this.calculate());
+                this.wakeUpTimeInput.addEventListener('input', () => this.calculate());
+                
+                // Update calculations every minute
+                setInterval(() => this.calculate(), 60000);
+            }
+
+            updateCurrentTime() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString('en-US', {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                this.currentTimeDisplay.textContent = `Current Time: ${timeString}`;
+            }
+
+            calculate() {
+                const now = new Date();
+                const sleepDuration = parseFloat(this.sleepDurationInput.value) || 8;
+                const wakeUpTime = this.wakeUpTimeInput.value || '07:00';
+                
+                // Calculate what time you'd wake up if you sleep now
+                const wakeUpIfSleepNow = new Date(now.getTime() + (sleepDuration * 60 * 60 * 1000));
+                
+                // Calculate bedtime for desired wake up time
+                const [wakeHour, wakeMinute] = wakeUpTime.split(':').map(Number);
+                const wakeUpDate = new Date();
+                wakeUpDate.setHours(wakeHour, wakeMinute, 0, 0);
+                
+                // If wake up time is earlier than current time, it's for tomorrow
+                if (wakeUpDate <= now) {
+                    wakeUpDate.setDate(wakeUpDate.getDate() + 1);
+                }
+                
+                const bedtimeForWakeUp = new Date(wakeUpDate.getTime() - (sleepDuration * 60 * 60 * 1000));
+                
+                // Calculate time until optimal bedtime
+                const timeUntilBedtime = Math.max(0, bedtimeForWakeUp.getTime() - now.getTime());
+                
+                // Calculate schedule difference
+                const scheduleDifference = bedtimeForWakeUp.getTime() - now.getTime();
+                
+                // Update display
+                this.updateResults({
+                    wakeUpIfSleepNow,
+                    bedtimeForWakeUp,
+                    timeUntilBedtime,
+                    scheduleDifference,
+                    sleepDuration,
+                    wakeUpDate,
+                    now
+                });
+            }
+
+            updateResults(data) {
+                const { wakeUpIfSleepNow, bedtimeForWakeUp, timeUntilBedtime, scheduleDifference, sleepDuration, wakeUpDate, now } = data;
+                
+                // Format times
+                this.resultElements.wakeUpIfSleepNow.textContent = this.formatTime(wakeUpIfSleepNow);
+                this.resultElements.bedtimeForWakeUp.textContent = this.formatTime(bedtimeForWakeUp);
+                
+                // Time until optimal bedtime
+                if (timeUntilBedtime > 0) {
+                    const hoursUntil = Math.floor(timeUntilBedtime / (1000 * 60 * 60));
+                    const minutesUntil = Math.floor((timeUntilBedtime % (1000 * 60 * 60)) / (1000 * 60));
+                    this.resultElements.timeUntilBedtime.textContent = `${hoursUntil}h ${minutesUntil}m`;
+                    this.resultElements.timeUntilBedtime.className = 'result-value highlight';
+                } else {
+                    this.resultElements.timeUntilBedtime.textContent = 'Bedtime passed';
+                    this.resultElements.timeUntilBedtime.className = 'result-value warning';
+                }
+                
+                // Sleep schedule status
+                const hoursFromNow = scheduleDifference / (1000 * 60 * 60);
+                
+                if (hoursFromNow > 0) {
+                    // Bedtime is in the future
+                    if (hoursFromNow < 1) {
+                        this.resultElements.sleepDeficit.textContent = 'Go to bed soon!';
+                        this.resultElements.sleepDeficit.className = 'result-value warning';
+                    } else {
+                        this.resultElements.sleepDeficit.textContent = 'On schedule';
+                        this.resultElements.sleepDeficit.className = 'result-value success';
+                    }
+                } else {
+                    // Optimal bedtime has passed
+                    const missedHours = Math.abs(hoursFromNow);
+                    this.resultElements.sleepDeficit.textContent = `${this.formatDuration(missedHours)} late`;
+                    this.resultElements.sleepDeficit.className = 'result-value warning';
+                }
+                
+                // Statistics
+                this.updateStatistics(sleepDuration, scheduleDifference, wakeUpIfSleepNow, wakeUpDate);
+            }
+
+            updateStatistics(sleepDuration, scheduleDifference, wakeUpIfSleepNow, targetWakeUp) {
+                // Total sleep time
+                this.resultElements.totalSleepTime.textContent = this.formatDuration(sleepDuration);
+                
+                // Sleep efficiency (based on recommended 7-9 hours)
+                const efficiency = Math.min(100, Math.max(0, (sleepDuration / 8) * 100));
+                this.resultElements.sleepEfficiency.textContent = `${Math.round(efficiency)}%`;
+                
+                // Schedule alignment - difference between sleeping now vs optimal bedtime
+                const alignmentHours = Math.abs(scheduleDifference) / (1000 * 60 * 60);
+                this.resultElements.scheduleAlignment.textContent = this.formatDuration(alignmentHours);
+                
+                // Sleep quality prediction
+                let quality = 'Good';
+                if (sleepDuration < 6) quality = 'Poor';
+                else if (sleepDuration < 7) quality = 'Fair';
+                else if (sleepDuration > 9) quality = 'Excessive';
+                else if (sleepDuration >= 7 && sleepDuration <= 9) quality = 'Excellent';
+                
+                // Adjust quality based on timing
+                if (alignmentHours > 2) {
+                    quality = quality === 'Excellent' ? 'Good' : 'Fair';
+                }
+                
+                this.resultElements.sleepQuality.textContent = quality;
+                
+                // Apply color coding
+                const qualityElement = this.resultElements.sleepQuality;
+                qualityElement.className = 'stat-value';
+                if (quality === 'Poor') qualityElement.style.color = '#ff6b6b';
+                else if (quality === 'Fair') qualityElement.style.color = '#ffd93d';
+                else if (quality === 'Good') qualityElement.style.color = '#51cf66';
+                else if (quality === 'Excellent') qualityElement.style.color = '#33e7ff';
+                else qualityElement.style.color = '#8886fe';
+            }
+
+            formatTime(date) {
+                return date.toLocaleTimeString('en-US', {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+
+            formatDuration(hours) {
+                const wholeHours = Math.floor(hours);
+                const minutes = Math.round((hours - wholeHours) * 60);
+                
+                if (wholeHours === 0) {
+                    return `${minutes}m`;
+                } else if (minutes === 0) {
+                    return `${wholeHours}h`;
+                } else {
+                    return `${wholeHours}h ${minutes}m`;
+                }
+            }
+        }
+
+        // Initialize the sleep calculator when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new SleepCalculator();
+        });
+    </script>
+</body>
+</html>
